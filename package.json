@@ -1,0 +1,14 @@
+{
+  "name": "basra-online",
+  "version": "1.0.0",
+  "description": "باصرة أونلاين — مداقش، بلوت، سبعة الديمن، هاند",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "dependencies": {
+    "ws": "^8.21.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

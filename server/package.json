@@ -1,0 +1,21 @@
+{
+  "name": "basra-server",
+  "version": "1.0.0",
+  "description": "سيرفر باصرة — غرف أونلاين",
+  "main": "index.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "test": "node test_rooms.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "ws": "^8.21.3"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
