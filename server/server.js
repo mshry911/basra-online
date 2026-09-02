@@ -66,7 +66,7 @@ function emptyRoom(game) {
     hostSeat: 0,
     players: new Array(g.max).fill(null),
     createdAt: Date.now(),
-    settings: { botLevel: 2, botNames: [] },
+    settings: { botLevel: 2, botNames: [], timerSeconds: 30, handSize: 4 },
   };
 }
 
@@ -223,6 +223,8 @@ function handleMessage(ws, data) {
       if (!p || !isHost(room, p) || room.state !== 'lobby') return;
       if (m.botLevel !== undefined) room.settings.botLevel = Math.max(1, Math.min(4, m.botLevel));
       if (Array.isArray(m.botNames)) room.settings.botNames = m.botNames.map(n => cleanName(n)).slice(0, 8);
+      if (m.timerSeconds !== undefined) room.settings.timerSeconds = Math.max(5, Math.min(120, m.timerSeconds));
+      if (m.handSize !== undefined) room.settings.handSize = Math.max(3, Math.min(5, m.handSize));
       broadcast(room);
       break;
     }

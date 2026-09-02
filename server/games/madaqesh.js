@@ -7,9 +7,9 @@ const core = require('../../madaqesh_script.js');
 const { mkDeck, evalHand, handWinners, aiBid, aiSettle, aiAccept } = core;
 
 const START_BAL = 5000, MIN_OPEN = 500;
-const TURN_MS = 30000;       /* مهلة المزايدة */
-const SETTLE_MS = 30000;     /* مهلة قرار التفاهم/المداقشة */
-const OFFER_MS = 20000;      /* مهلة الرد على عرض الإرضاء */
+const TURN_MS_BASE = 1000;
+const SETTLE_MS_BASE = 1000;
+const OFFER_MS_BASE = 667;   /* ~2/3 of timerSeconds */
 const NEXT_MS = 45000;       /* لو ما أحد ضغط الجولة التالية */
 const BOT_DELAY = 1100;      /* تأخير لعب البوت عشان الإيقاع */
 const r500Floor = v => Math.max(0, Math.floor(v / 500) * 500);
@@ -95,7 +95,8 @@ class MadaqeshGame {
 
     const deck = cryptoShuffle(mkDeck(this.P.length));
     const al = this.alive();
-    for (let k = 0; k < 4; k++) for (const i of al) this.P[i].hand.push(deck.pop());
+    const hs = this.room.settings.handSize || 4;
+    for (let k = 0; k < hs; k++) for (const i of al) this.P[i].hand.push(deck.pop());
 
     this.pushState();
     for (const i of al) this.sendHand(i);
@@ -138,10 +139,10 @@ class MadaqeshGame {
         high: this.high, bal: me.bal, stake: me.stake,
         minOpen: MIN_OPEN, maxBid: r500Floor(me.bal),
         canCall: !mustOpen && me.bal >= this.high,
-        secs: TURN_MS / 1000,
+        secs: (this.room.settings.timerSeconds || 30),
       });
       /* المنقطع ما نستناه طويل */
-      const wait = connected ? TURN_MS : 3000;
+      const wait = connected ? ((this.room.settings.timerSeconds || 30) * 1000) : 3000;
       this.awaiting.timer = this.later(() => {
         if (this.gid !== gid || !this.awaiting || this.awaiting.idx !== p) return;
         this.awaiting = null;
@@ -253,9 +254,9 @@ class MadaqeshGame {
         this.api.toSeat(topP.seat, {
           t: 'gturn', kind: 'settle',
           pot: this.pot, opps: opps.length, maxOffer,
-          high: this.high, secs: SETTLE_MS / 1000,
+          high: this.high, secs: (this.room.settings.timerSeconds || 30),
         });
-        const wait = this.isConnected(topP.seat) ? SETTLE_MS : 3000;
+        const wait = this.isConnected(topP.seat) ? ((this.room.settings.timerSeconds || 30) * 1000) : 3000;
         this.awaiting.timer = this.later(() => {
           if (this.gid !== gid || !this.awaiting || this.awaiting.idx !== top) return;
           this.awaiting = null;
@@ -304,9 +305,9 @@ class MadaqeshGame {
         this.api.toSeat(p.seat, {
           t: 'gturn', kind: 'offer',
           offer: offerPer, fromName: this.P[top].name, stake: p.stake,
-          secs: OFFER_MS / 1000,
+          secs: Math.floor((this.room.settings.timerSeconds || 30) * 2 / 3),
         });
-        const wait = this.isConnected(p.seat) ? OFFER_MS : 3000;
+        const wait = this.isConnected(p.seat) ? (Math.floor((this.room.settings.timerSeconds || 30) * 2000 / 3)) : 3000;
         this.awaiting.timer = this.later(() => {
           if (this.gid !== gid || !this.awaiting || this.awaiting.idx !== i) return;
           this.awaiting = null;
@@ -487,17 +488,17 @@ class MadaqeshGame {
           high: this.high, bal: me.bal, stake: me.stake,
           minOpen: MIN_OPEN, maxBid: r500Floor(me.bal),
           canCall: this.high > 0 && me.bal >= this.high,
-          secs: TURN_MS / 1000,
+          secs: (this.room.settings.timerSeconds || 30),
         });
       } else if (aw.kind === 'offer') {
-        this.api.toSeat(seat, { t: 'gturn', kind: 'offer', offer: aw.offer, fromName: this.P[aw.from].name, stake: me.stake, secs: OFFER_MS / 1000 });
+        this.api.toSeat(seat, { t: 'gturn', kind: 'offer', offer: aw.offer, fromName: this.P[aw.from].name, stake: me.stake, secs: Math.floor((this.room.settings.timerSeconds || 30) * 2 / 3) });
       } else if (aw.kind === 'settle') {
         const survivors = this.alive().filter(i => !this.P[i].folded);
         this.api.toSeat(seat, {
           t: 'gturn', kind: 'settle', pot: this.pot,
           opps: survivors.filter(i => i !== idx).length,
           maxOffer: r500Floor(Math.floor(this.pot / Math.max(1, survivors.length - 1))),
-          high: this.high, secs: SETTLE_MS / 1000,
+          high: this.high, secs: (this.room.settings.timerSeconds || 30),
         });
       }
     }

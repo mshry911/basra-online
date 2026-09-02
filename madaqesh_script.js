@@ -19,8 +19,8 @@ function shuffle(d,rnd){
 }
 
 /* تقييم يد من 4 أوراق.
-   ترتيب الفئات (كما اتفقنا): مشروع كامل (5) > زوجين (4) > ثلاث أوراق (3) > زوج (2) > شكل (1) */
-const CAT_NAME={5:'مشروع كامل',4:'زوجين',3:'ثلاث أوراق',2:'زوج',1:'شكل'};
+   ترتيب الفئات الصحيح: مشروع كامل (5) > ثلاث أوراق (4) > زوجين (3) > زوج (2) > شكل (1) */
+const CAT_NAME={5:'مشروع كامل',4:'ثلاث أوراق',3:'زوجين',2:'زوج',1:'شكل'};
 function evalHand(cards){
   const counts={};
   cards.forEach(c=>{counts[c.r]=(counts[c.r]||0)+1;});
@@ -28,10 +28,10 @@ function evalHand(cards){
     .sort((a,b)=>b.n-a.n||b.v-a.v);
   let cat,tb;
   if(groups[0].n===4){cat=5;tb=[groups[0].v];}
-  else if(groups[0].n===3){cat=3;tb=[groups[0].v,groups[1].v];}
+  else if(groups[0].n===3){cat=4;tb=[groups[0].v,groups[1].v];}
   else if(groups[0].n===2&&groups[1].n===2){
     const hi=Math.max(groups[0].v,groups[1].v),lo=Math.min(groups[0].v,groups[1].v);
-    cat=4;tb=[hi,lo];
+    cat=3;tb=[hi,lo];
   }
   else if(groups[0].n===2){cat=2;tb=[groups[0].v].concat(groups.slice(1).map(g=>g.v).sort((a,b)=>b-a));}
   else{cat=1;tb=groups.map(g=>g.v).sort((a,b)=>b-a);}
@@ -63,8 +63,8 @@ function handStrength(cards){
   const e=evalHand(cards);
   switch(e.cat){
     case 5:return .92+e.tb[0]*.02;                    // مشروع كامل
-    case 4:return .78+e.tb[0]*.02+e.tb[1]*.005;       // زوجين
-    case 3:return .58+e.tb[0]*.025+e.tb[1]*.005;      // ثلاث أوراق
+    case 4:return .78+e.tb[0]*.02+e.tb[1]*.005;       // ثلاث أوراق
+    case 3:return .58+e.tb[0]*.025+e.tb[1]*.005;      // زوجين
     case 2:return .24+e.tb[0]*.05+e.tb[1]*.01;        // زوج
     default:return .03+e.tb[0]*.03+e.tb[1]*.008;      // شكل
   }
@@ -210,7 +210,7 @@ function stopTimer(){
 function startTimer(onTimeout,secs){
   if(typeof SETTINGS==='undefined'||SETTINGS.timer!==true)return;
   stopTimer();
-  secs=secs||15;
+  secs=secs||SETTINGS.timerSeconds||15;
   const total=secs*1000;
   let left=total;
   const ht=el('humanTimer');
@@ -231,7 +231,7 @@ function startTimer(onTimeout,secs){
 
 /* --- حالة اللعبة --- */
 const START_BAL=5000, MIN_OPEN=500;
-let SETTINGS={sound:true,timer:false,players:4};
+let SETTINGS={sound:true,timer:false,players:4,timerSeconds:15,handSize:4};
 try{Object.assign(SETTINGS,JSON.parse(localStorage.getItem('madaqesh_settings')||'{}'));}catch(e){}
 SETTINGS.players=Math.max(2,Math.min(8,SETTINGS.players||4));
 function saveSettings(){try{localStorage.setItem('madaqesh_settings',JSON.stringify(SETTINGS));}catch(e){}}
@@ -322,7 +322,7 @@ function renderFans(){
     const f=el('fan'+p); if(!f)continue;
     f.innerHTML='';
     if(P[p].out)continue;
-    const n=P[p].hand.length||4;
+    const n=P[p].hand.length||(SETTINGS.handSize||4);
     const mid=(n-1)/2;
     for(let i=0;i<n;i++){
       const c=document.createElement('div');
@@ -385,7 +385,7 @@ async function startRound(){
     const t=el('htag'+i); if(t)t.remove();
   }
   const deck=shuffle(mkDeck(G.n)); // عدد الفئات = عدد اللاعبين
-  for(let k=0;k<4;k++)for(const i of al)P[i].hand.push(deck.pop());
+  const hs=SETTINGS.handSize||4;for(let k=0;k<hs;k++)for(const i of al)P[i].hand.push(deck.pop());
   el('roundLbl').textContent='جولة '+arNum(roundNo);
   renderBalances(); renderFans(); renderHand(true); setPot('');
   toast('يفتح السوق: '+NAMES[G.opener]);

@@ -256,6 +256,20 @@
         <button class="lvlBtn" data-lvl="4">صعب جداً</button>
       </div>
 
+      <label style="font-size:12px; margin-bottom:4px">⏱️ المؤقت (ثواني)</label>
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px">
+        <button class="lvlBtn" id="tMin" style="flex:none">−</button>
+        <div id="tVal" style="font-size:16px; font-weight:800; min-width:40px; text-align:center">٣٠</div>
+        <button class="lvlBtn" id="tPlus" style="flex:none">+</button>
+      </div>
+
+      <label style="font-size:12px; margin-bottom:4px">🃏 عدد الأوراق</label>
+      <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap">
+        <button class="lvlBtn" data-hs="3">٣</button>
+        <button class="lvlBtn" data-hs="4">٤</button>
+        <button class="lvlBtn" data-hs="5">٥</button>
+      </div>
+
       <label style="font-size:12px; margin-bottom:4px">أسماء البوتات</label>
       <div id="botNamesInputs" style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px">
         <input class="bnIn" data-seat="1" placeholder="بوت ١" maxlength="16" style="padding:8px 10px; font-size:14px; border-radius:8px; background:rgba(0,0,0,.35); border:1px solid var(--line); color:var(--cream);">
@@ -433,18 +447,36 @@
     $('settingsPanel').classList.toggle('hidden', !isHost);
   }
 
+  var roomTimer = 30;
   function renderSettings(){
     if (!room || !room.settings) return;
     var lvl = room.settings.botLevel || 2;
-    document.querySelectorAll('.lvlBtn').forEach(b => {
+    document.querySelectorAll('.lvlBtn[data-lvl]').forEach(b => {
       b.classList.toggle('active', Number(b.dataset.lvl) === lvl);
     });
+    var hs = room.settings.handSize || 4;
+    document.querySelectorAll('.lvlBtn[data-hs]').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.hs) === hs);
+    });
+    roomTimer = room.settings.timerSeconds || 30;
+    $('tVal').textContent = arNum(roomTimer);
     var names = room.settings.botNames || [];
     document.querySelectorAll('.bnIn').forEach(inp => {
       var s = Number(inp.dataset.seat);
       inp.value = names[s] || '';
     });
   }
+
+  $('tMin').onclick = () => { roomTimer = Math.max(5, roomTimer - 5); $('tVal').textContent = arNum(roomTimer); };
+  $('tPlus').onclick = () => { roomTimer = Math.min(120, roomTimer + 5); $('tVal').textContent = arNum(roomTimer); };
+
+  document.querySelectorAll('.lvlBtn[data-hs]').forEach(b => {
+    b.onclick = () => {
+      if (!room) return;
+      document.querySelectorAll('.lvlBtn[data-hs]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+    };
+  });
 
   /* اختيار مستوى البوت */
   document.querySelectorAll('.lvlBtn').forEach(b => {
@@ -458,14 +490,16 @@
   /* حفظ الإعدادات */
   $('saveSettings').onclick = () => {
     if (!room) return;
-    var lvlBtn = document.querySelector('.lvlBtn.active');
+    var lvlBtn = document.querySelector('.lvlBtn[data-lvl].active');
     var lvl = lvlBtn ? Number(lvlBtn.dataset.lvl) : 2;
+    var hsBtn = document.querySelector('.lvlBtn[data-hs].active');
+    var hs = hsBtn ? Number(hsBtn.dataset.hs) : 4;
     var names = [];
     document.querySelectorAll('.bnIn').forEach(inp => {
       var s = Number(inp.dataset.seat);
       names[s] = inp.value.trim().slice(0,16) || '';
     });
-    net.send({ t:'set_settings', botLevel: lvl, botNames: names });
+    net.send({ t:'set_settings', botLevel: lvl, botNames: names, timerSeconds: roomTimer, handSize: hs });
     toast('💾 حفظنا الإعدادات');
   };
 
