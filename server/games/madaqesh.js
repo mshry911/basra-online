@@ -95,8 +95,7 @@ class MadaqeshGame {
 
     const deck = cryptoShuffle(mkDeck(this.P.length));
     const al = this.alive();
-    const hs = this.room.settings.handSize || 4;
-    for (let k = 0; k < hs; k++) for (const i of al) this.P[i].hand.push(deck.pop());
+    for (let k = 0; k < 4; k++) for (const i of al) this.P[i].hand.push(deck.pop());
 
     this.pushState();
     for (const i of al) this.sendHand(i);

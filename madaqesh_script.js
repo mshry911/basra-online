@@ -231,7 +231,7 @@ function startTimer(onTimeout,secs){
 
 /* --- حالة اللعبة --- */
 const START_BAL=5000, MIN_OPEN=500;
-let SETTINGS={sound:true,timer:false,players:4,timerSeconds:15,handSize:4};
+let SETTINGS={sound:true,timer:false,players:4,timerSeconds:15};
 try{Object.assign(SETTINGS,JSON.parse(localStorage.getItem('madaqesh_settings')||'{}'));}catch(e){}
 SETTINGS.players=Math.max(2,Math.min(8,SETTINGS.players||4));
 function saveSettings(){try{localStorage.setItem('madaqesh_settings',JSON.stringify(SETTINGS));}catch(e){}}
@@ -322,7 +322,7 @@ function renderFans(){
     const f=el('fan'+p); if(!f)continue;
     f.innerHTML='';
     if(P[p].out)continue;
-    const n=P[p].hand.length||(SETTINGS.handSize||4);
+    const n=P[p].hand.length||4;
     const mid=(n-1)/2;
     for(let i=0;i<n;i++){
       const c=document.createElement('div');
@@ -385,7 +385,7 @@ async function startRound(){
     const t=el('htag'+i); if(t)t.remove();
   }
   const deck=shuffle(mkDeck(G.n)); // عدد الفئات = عدد اللاعبين
-  const hs=SETTINGS.handSize||4;for(let k=0;k<hs;k++)for(const i of al)P[i].hand.push(deck.pop());
+  for(let k=0;k<4;k++)for(const i of al)P[i].hand.push(deck.pop());
   el('roundLbl').textContent='جولة '+arNum(roundNo);
   renderBalances(); renderFans(); renderHand(true); setPot('');
   toast('يفتح السوق: '+NAMES[G.opener]);
